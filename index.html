@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Physik-Check: Anomalie des Wassers</title>
+    
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel für JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Google Font (optional, für schöneres Aussehen wie im Original) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        /* Animationen für Feedback */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-800">
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        // --- ICONS (Ersetzt lucide-react für Standalone-Fähigkeit) ---
+        const IconBase = ({ size = 24, className = "", children }) => (
+            <svg 
+                width={size} 
+                height={size} 
+                viewBox="0 0 24 24" 
+                fill="none" 
+                stroke="currentColor" 
+                strokeWidth="2" 
+                strokeLinecap="round" 
+                strokeLinejoin="round" 
+                className={className}
+            >
+                {children}
+            </svg>
+        );
+
+        const CheckCircle2 = (props) => (
+            <IconBase {...props}><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></IconBase>
+        );
+        const XCircle = (props) => (
+            <IconBase {...props}><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></IconBase>
+        );
+        const ChevronRight = (props) => (
+            <IconBase {...props}><path d="m9 18 6-6-6-6"/></IconBase>
+        );
+        const RefreshCcw = (props) => (
+            <IconBase {...props}><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></IconBase>
+        );
+        const BrainCircuit = (props) => (
+            <IconBase {...props}><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M9 13a4.5 4.5 0 0 0 3-4"/><path d="M6.003 5.125A3 3 0 0 0 6.401 6.5"/><path d="M3.477 10.896a4 4 0 0 1 .585-.396"/><path d="M6 18a4 4 0 0 1-1.97-3.465"/></IconBase>
+        );
+        const Info = (props) => (
+            <IconBase {...props}><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></IconBase>
+        );
+        const Edit3 = (props) => (
+            <IconBase {...props}><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></IconBase>
+        );
+        const ArrowRight = (props) => (
+            <IconBase {...props}><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></IconBase>
+        );
+        const AlertCircle = (props) => (
+            <IconBase {...props}><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></IconBase>
+        );
+
+        // --- DATEN ---
+        const quizData = [
+            {
+                id: 1,
+                type: 'single-choice',
+                category: 'Thermometer',
+                question: 'Welche Eigenschaft muss eine Flüssigkeit haben, um als Thermometerflüssigkeit gut geeignet zu sein?',
+                description: 'Denke an die Einteilung der Skala auf dem Thermometer.',
+                options: [
+                    'Sie muss besonders schnell sieden.',
+                    'Sie muss sich linear (gleichmäßig) mit der Temperatur ausdehnen.',
+                    'Sie muss eine sehr hohe Dichte haben.',
+                    'Sie muss sich bei Kälte ausdehnen und bei Wärme zusammenziehen.'
+                ],
+                correctAnswer: 1,
+                explanation: 'Damit die Abstände auf der Temperaturskala gleichmäßig sind, muss sich die Flüssigkeit linear ausdehnen. Wasser tut dies nicht (Anomalie), Alkohol und Quecksilber hingegen schon.',
+                shortAnswer: 'Lineare (gleichmäßige) Ausdehnung'
+            },
+            {
+                id: 2,
+                type: 'single-choice',
+                category: 'Anomalie des Wassers',
+                question: 'Was passiert physikalisch bei exakt 4 °C mit dem Wasser?',
+                description: 'Erinnere dich an den Merksatz zur Dichte und zum Volumen.',
+                options: [
+                    'Das Wasser hat sein größtes Volumen und die kleinste Dichte.',
+                    'Das Wasser gefriert zu Eis.',
+                    'Das Wasser hat sein kleinstes Volumen und damit seine größte Dichte.',
+                    'Das Volumen und die Dichte sind gleich null.'
+                ],
+                correctAnswer: 2,
+                explanation: 'Bei 4 °C benötigt Wasser den geringsten Platz (kleinstes Volumen). Da die Masse gleich bleibt, ist die Dichte hier am größten (ρ = m/V).',
+                shortAnswer: 'Kleinstes Volumen & größte Dichte'
+            },
+            {
+                id: 3,
+                type: 'single-choice',
+                category: 'Anomalie des Wassers',
+                question: 'Warum ist Wasser als Thermometerflüssigkeit ungeeignet?',
+                options: [
+                    'Weil es bei Erwärmung von 0 °C auf 4 °C sein Volumen verringert (sich zusammenzieht).',
+                    'Weil Wasser durchsichtig ist und man es im Glasröhrchen nicht sehen kann.',
+                    'Weil Wasser giftig ist, wenn das Thermometer zerbricht.',
+                    'Weil es viel zu teuer in der Herstellung ist.'
+                ],
+                correctAnswer: 0,
+                explanation: 'Aufgrund der Dichteanomalie zieht sich Wasser zwischen 0 °C und 4 °C zusammen. Ein Thermometer würde also steigen, obwohl es kälter wird. Das macht eine eindeutige Messung unmöglich.',
+                shortAnswer: 'Zieht sich zwischen 0°C und 4°C zusammen'
+            },
+            {
+                id: 4,
+                type: 'text-input',
+                category: 'Transfer & Natur',
+                question: 'Erkläre, warum Fische im Winter am Grund eines zugefrorenen Sees überleben können.',
+                description: 'Nutze die Fachbegriffe "Anomalie", "Dichte" und "4 Grad".',
+                aiKeywords: ['anomalie', '4 grad', '4°c', '4 c', 'dichte', 'schwer', 'boden', 'grund', 'unten'],
+                explanation: 'Aufgrund der Anomalie des Wassers hat es bei 4 °C seine größte Dichte und sinkt auf den Grund. Eis (0 °C) schwimmt oben. So herrschen am Boden konstante 4 °C.',
+                shortAnswer: '4°C Wasser ist am schwersten (Dichte) → sinkt auf den Grund'
+            },
+            {
+                id: 5,
+                type: 'text-input',
+                category: 'Transfer & Alltag',
+                question: 'Warum muss man im Winter das Wasser aus dem Gartenschlauch ablassen?',
+                description: 'Begründe mit der "Anomalie" des Wassers (Eisbildung).',
+                aiKeywords: ['anomalie', 'ausdehnung', 'ausdehnen', 'volumen', 'größer', 'eis', 'gefriert', 'platzt', 'sprengt', 'kaputt'],
+                explanation: 'Wenn Wasser gefriert (unter 0 °C), dehnt es sich aufgrund der Anomalie aus. Sein Volumen wird größer. In einem geschlossenen Schlauch führt dieser Druck zum Platzen.',
+                shortAnswer: 'Eis hat größeres Volumen → Dehnt sich aus → Schlauch platzt'
+            }
+        ];
+
+        // --- APP COMPONENT ---
+        function App() {
+            const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+            const [selectedOption, setSelectedOption] = useState(null);
+            const [textAnswer, setTextAnswer] = useState('');
+            const [lastSubmittedAnswer, setLastSubmittedAnswer] = useState('');
+            const [showFeedback, setShowFeedback] = useState(false);
+            const [score, setScore] = useState(0);
+            const [quizFinished, setQuizFinished] = useState(false);
+            const [aiFeedbackMsg, setAiFeedbackMsg] = useState('');
+            const [canRevise, setCanRevise] = useState(false); 
+            const [attemptCount, setAttemptCount] = useState(0);
+
+            const currentQuestion = quizData[currentQuestionIndex];
+
+            const handleNext = () => {
+                if (currentQuestionIndex < quizData.length - 1) {
+                    setCurrentQuestionIndex(prev => prev + 1);
+                    setSelectedOption(null);
+                    setTextAnswer('');
+                    setLastSubmittedAnswer('');
+                    setShowFeedback(false);
+                    setAiFeedbackMsg('');
+                    setCanRevise(false);
+                    setAttemptCount(0);
+                } else {
+                    setQuizFinished(true);
+                }
+            };
+
+            const handleRevision = () => {
+                setShowFeedback(false);
+                setCanRevise(false);
+                setAiFeedbackMsg('');
+            };
+
+            const checkAnswer = () => {
+                let points = 0;
+                let feedback = '';
+                let allowRetry = false;
+                let isUnchanged = false;
+
+                if (currentQuestion.type === 'single-choice') {
+                    if (selectedOption === currentQuestion.correctAnswer) {
+                        points = 1;
+                    }
+                    setAttemptCount(prev => prev + 1);
+                } else if (currentQuestion.type === 'text-input') {
+                    
+                    if (attemptCount > 0 && textAnswer.trim() === lastSubmittedAnswer.trim()) {
+                        isUnchanged = true;
+                        feedback = 'Du hast an deiner Antwort nichts verändert. Bitte versuche sie zu verbessern, bevor du sie erneut prüfst.';
+                        allowRetry = true;
+                    } else {
+                        setLastSubmittedAnswer(textAnswer);
+                        setAttemptCount(prev => prev + 1);
+
+                        const lowerAnswer = textAnswer.toLowerCase();
+                        const hasAnomalyKeyword = lowerAnswer.includes('anomalie');
+                        
+                        const keywordsFound = currentQuestion.aiKeywords?.filter(kw => lowerAnswer.includes(kw));
+                        const hitCount = keywordsFound?.length || 0;
+                        
+                        if (hitCount >= 2 && hasAnomalyKeyword) {
+                            points = 1;
+                            feedback = 'Exzellent! Das Fachwort "Anomalie" und die Erklärung sind korrekt.';
+                        } else if (!hasAnomalyKeyword) {
+                            feedback = 'Das wichtigste Fachwort fehlt noch: Bitte verwende den Begriff "Anomalie" in deiner Erklärung.';
+                            allowRetry = true;
+                        } else if (hitCount >= 1) {
+                            feedback = 'Das Wort "Anomalie" ist dabei, aber die Erklärung ist noch etwas knapp. Beschreibe genauer, was passiert.';
+                            allowRetry = true;
+                        } else {
+                            feedback = 'Das trifft es noch nicht ganz. Denke an die Dichte und das Volumen bei 4 °C.';
+                            allowRetry = true;
+                        }
+                    }
+                }
+
+                if (points === 1) {
+                    setScore(prev => prev + 1);
+                    allowRetry = false;
+                }
+
+                setAiFeedbackMsg(feedback);
+                setCanRevise(allowRetry);
+                setShowFeedback(true);
+            };
+
+            const restartQuiz = () => {
+                setCurrentQuestionIndex(0);
+                setScore(0);
+                setQuizFinished(false);
+                setSelectedOption(null);
+                setTextAnswer('');
+                setLastSubmittedAnswer('');
+                setShowFeedback(false);
+                setAiFeedbackMsg('');
+                setCanRevise(false);
+                setAttemptCount(0);
+            };
+
+            if (quizFinished) {
+                return (
+                    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
+                        <div className="bg-white p-6 rounded-2xl shadow-xl max-w-lg w-full">
+                            <div className="text-center mb-6">
+                                <h2 className="text-2xl font-bold text-slate-800">Ergebnis</h2>
+                                <p className="text-slate-600">
+                                    <span className="font-bold text-blue-600">{score}</span> / {quizData.length} Punkte
+                                </p>
+                            </div>
+                            
+                            <div className="bg-slate-50 rounded-lg border border-slate-200 p-4 mb-6">
+                                <h3 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-3 border-b pb-2">Zusammenfassung (Kompakt)</h3>
+                                <div className="space-y-3">
+                                    {quizData.map((q, index) => (
+                                        <div key={q.id} className="grid grid-cols-[20px_1fr] gap-2 text-sm">
+                                            <div className={`font-bold ${score > index ? 'text-green-600' : 'text-slate-400'}`}>
+                                                {index + 1}.
+                                            </div>
+                                            <div>
+                                                <p className="text-slate-800 font-medium leading-tight mb-1">{q.question}</p>
+                                                <div className="flex items-start gap-1.5 text-green-700 bg-green-50/80 p-1.5 rounded text-xs">
+                                                    <CheckCircle2 size={12} className="mt-0.5 shrink-0" />
+                                                    <span className="font-semibold">{q.shortAnswer}</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+                            
+                            <button 
+                                onClick={restartQuiz}
+                                className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-semibold transition-colors flex items-center justify-center gap-2"
+                            >
+                                <RefreshCcw size={20} />
+                                Neustarten
+                            </button>
+
+                            <div className="mt-4 text-center">
+                                <span className="text-[10px] text-slate-300 font-medium select-none">Fehling</span>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="min-h-screen bg-slate-100 flex items-center justify-center p-4">
+                    <div className="bg-white rounded-2xl shadow-xl max-w-2xl w-full overflow-hidden flex flex-col min-h-[500px]">
+                        {/* Header */}
+                        <div className="bg-blue-600 p-6 text-white flex justify-between items-center">
+                            <div>
+                                <div className="flex items-center gap-2 text-blue-100 text-sm font-medium mb-1">
+                                    <span>{currentQuestion.category}</span>
+                                </div>
+                                <h1 className="text-xl font-bold">Physik-Check: Anomalie des Wassers</h1>
+                            </div>
+                            <div className="bg-blue-500/50 px-3 py-1 rounded-full text-sm font-medium">
+                                Frage {currentQuestionIndex + 1} / {quizData.length}
+                            </div>
+                        </div>
+
+                        {/* Content */}
+                        <div className="p-6 flex-1 flex flex-col">
+                            <h2 className="text-lg font-semibold mb-2">{currentQuestion.question}</h2>
+                            {currentQuestion.description && (
+                                <p className="text-slate-500 text-sm mb-6">{currentQuestion.description}</p>
+                            )}
+
+                            <div className="flex-1">
+                                {currentQuestion.type === 'single-choice' && (
+                                    <div className="space-y-3">
+                                        {currentQuestion.options?.map((option, index) => {
+                                            const isSelected = selectedOption === index;
+                                            let optionClass = "w-full text-left p-4 rounded-xl border-2 transition-all duration-200 flex items-center justify-between group ";
+                                            
+                                            if (showFeedback) {
+                                                if (index === currentQuestion.correctAnswer) {
+                                                    optionClass += "border-green-500 bg-green-50 text-green-800";
+                                                } else if (isSelected) {
+                                                    optionClass += "border-red-500 bg-red-50 text-red-800";
+                                                } else {
+                                                    optionClass += "border-slate-100 text-slate-400 opacity-60";
+                                                }
+                                            } else {
+                                                if (isSelected) {
+                                                    optionClass += "border-blue-500 bg-blue-50 text-blue-800 shadow-sm";
+                                                } else {
+                                                    optionClass += "border-slate-200 hover:border-blue-300 hover:bg-slate-50";
+                                                }
+                                            }
+
+                                            return (
+                                                <button
+                                                    key={index}
+                                                    onClick={() => !showFeedback && setSelectedOption(index)}
+                                                    disabled={showFeedback}
+                                                    className={optionClass}
+                                                >
+                                                    <span>{option}</span>
+                                                    {showFeedback && index === currentQuestion.correctAnswer && <CheckCircle2 className="text-green-600" size={20} />}
+                                                    {showFeedback && isSelected && index !== currentQuestion.correctAnswer && <XCircle className="text-red-600" size={20} />}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+                                )}
+
+                                {currentQuestion.type === 'text-input' && (
+                                    <div className="space-y-4">
+                                        <textarea
+                                            value={textAnswer}
+                                            onChange={(e) => setTextAnswer(e.target.value)}
+                                            disabled={showFeedback && !canRevise}
+                                            placeholder="Deine Antwort hier eingeben..."
+                                            className={`w-full p-4 border-2 rounded-xl focus:ring-4 outline-none transition-all min-h-[120px] resize-none text-slate-700 
+                                                ${showFeedback && canRevise 
+                                                    ? 'border-orange-300 focus:border-orange-500 focus:ring-orange-100' 
+                                                    : 'border-slate-200 focus:border-blue-500 focus:ring-blue-500/10 disabled:bg-slate-50'}`}
+                                        />
+                                        
+                                        {showFeedback && (
+                                            <div className={`p-4 rounded-xl border flex gap-3 animate-fade-in ${
+                                                aiFeedbackMsg.includes('nichts verändert')
+                                                ? 'bg-red-50 border-red-200 text-red-900'
+                                                : canRevise 
+                                                ? 'bg-orange-50 border-orange-200 text-orange-900'
+                                                : aiFeedbackMsg.includes('Exzellent') 
+                                                    ? 'bg-green-50 border-green-200 text-green-900' 
+                                                    : 'bg-slate-50 border-slate-200 text-slate-800'
+                                            }`}>
+                                                {aiFeedbackMsg.includes('nichts verändert') ? <AlertCircle className="shrink-0 mt-1" size={20} /> : <BrainCircuit className="shrink-0 mt-1" size={20} />}
+                                                <div>
+                                                    <p className="font-semibold text-sm uppercase tracking-wider mb-1 opacity-80">KI-Analyse</p>
+                                                    <p>{aiFeedbackMsg}</p>
+                                                </div>
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+                            </div>
+
+                            {/* Explanation Box */}
+                            {showFeedback && !canRevise && (
+                                <div className="mt-6 bg-slate-50 p-4 rounded-xl border border-slate-200 animate-fade-in">
+                                    <h3 className="font-semibold text-slate-700 mb-1 flex items-center gap-2">
+                                        <Info size={16} /> Lösung:
+                                    </h3>
+                                    <p className="text-slate-600 text-sm leading-relaxed">
+                                        {currentQuestion.explanation}
+                                    </p>
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Footer */}
+                        <div className="p-6 border-t border-slate-100 bg-slate-50 flex items-center justify-between">
+                            <span className="text-[10px] text-slate-300 font-medium select-none">Fehling</span>
+                            <div className="flex gap-3">
+                                {!showFeedback ? (
+                                    <button
+                                        onClick={checkAnswer}
+                                        disabled={(currentQuestion.type === 'single-choice' && selectedOption === null) || (currentQuestion.type === 'text-input' && textAnswer.trim().length < 3)}
+                                        className="px-6 py-2.5 bg-blue-600 text-white rounded-lg font-semibold hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-sm active:scale-95 transform"
+                                    >
+                                        Überprüfen
+                                    </button>
+                                ) : (
+                                    <React.Fragment>
+                                        {canRevise && (
+                                            <button
+                                                onClick={handleRevision}
+                                                className="px-5 py-2.5 bg-white border-2 border-orange-200 text-orange-700 rounded-lg font-semibold hover:bg-orange-50 transition-colors flex items-center gap-2"
+                                            >
+                                                <Edit3 size={18} />
+                                                Antwort überarbeiten
+                                            </button>
+                                        )}
+                                        
+                                        {(!canRevise || attemptCount >= 2) && (
+                                            <button
+                                                onClick={handleNext}
+                                                className={`px-6 py-2.5 rounded-lg font-semibold transition-colors shadow-sm flex items-center gap-2 active:scale-95 transform 
+                                                    ${canRevise 
+                                                        ? 'bg-slate-200 text-slate-600 hover:bg-slate-300' 
+                                                        : 'bg-slate-800 text-white hover:bg-slate-900'}`}
+                                            >
+                                                {canRevise ? 'Trotzdem weiter' : (currentQuestionIndex < quizData.length - 1 ? 'Nächste Frage' : 'Ergebnis anzeigen')}
+                                                {!canRevise && <ChevronRight size={18} />}
+                                                {canRevise && <ArrowRight size={18} />}
+                                            </button>
+                                        )}
+                                    </React.Fragment>
+                                )}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
